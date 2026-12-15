@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="format-detection" content="telephone=no, date=no">
+<meta name="robots" content="noindex">
+<title>תרגיל חשיפה יומי</title>
+<style>
+  :root {
+    --bg: #e9efee; --card: #fff; --ink: #1b2a2b; --soft: #566668;
+    --line: #b9c8c7; --accent: #17615f; --warn: #8a3b12;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 18px/1.45 -apple-system, "Arial Hebrew", "Segoe UI", Arial, sans-serif;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 18px 14px 40px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+  h1 { font-size: 23px; line-height: 1.2; margin: 0; }
+  h2 { font-size: 20px; margin: 0 0 14px; color: var(--accent); }
+  button, input, textarea { font: inherit; color: inherit; }
+  button, label, textarea { touch-action: manipulation; }
+
+  .card { background: var(--card); border-radius: 16px; padding: 18px 14px; margin-bottom: 12px; }
+  .field { margin: 0 0 24px; padding: 0; border: 0; min-width: 0; }
+  .field:last-child { margin-bottom: 0; }
+  .q { display: block; font-weight: 600; margin: 0 0 4px; padding: 0; }
+  h2:focus { outline: none; }
+  .eg { margin: 0 0 9px; font-size: 16px; color: var(--soft); }
+  textarea {
+    display: block; width: 100%; min-height: 78px; padding: 12px; resize: none; field-sizing: content;
+    border: 1px solid var(--line); border-radius: 12px; background: #fff; -webkit-appearance: none; appearance: none;
+  }
+  input[type=date] {
+    -webkit-appearance: none; appearance: none; min-width: 130px; min-height: 46px; padding: 9px 12px;
+    border: 1px solid var(--line); border-radius: 12px; background: #fff; text-align: center;
+  }
+
+  .scale, .thirds, .halves { display: grid; gap: 7px; margin-top: 8px; }
+  .scale { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .thirds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .halves { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  label { position: relative; display: block; cursor: pointer; }
+  label input { position: absolute; top: 0; right: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  label span {
+    display: flex; align-items: center; justify-content: center; text-align: center; height: 100%;
+    min-height: 52px; padding: 4px; line-height: 1.2; border: 1px solid var(--line); border-radius: 12px; background: #fff;
+    -webkit-user-select: none; user-select: none;
+  }
+  label input:checked + span {
+    background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  label input:focus-visible + span, textarea:focus-visible, button:focus-visible { outline: 3px solid #e0a030; outline-offset: 1px; }
+
+  .ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 15px; color: var(--soft); }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; font-size: 15px; color: var(--soft); }
+  .steps li { border-top: 4px solid var(--line); padding-top: 5px; }
+  .steps li.on { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .steps li.past { border-color: var(--accent); }
+  .missing .q::after { content: " · חסרה תשובה"; color: var(--warn); font-weight: 600; }
+  .recall { margin: 0 0 22px; padding: 12px 14px; border-radius: 12px; background: #dcebe9; overflow-wrap: anywhere; white-space: pre-line; }
+  .recall b { display: block; font-size: 15px; color: var(--accent); }
+  .go { text-align: center; padding: 34px 18px; }
+  .go h2 { font-size: 26px; line-height: 1.25; margin-bottom: 8px; }
+  .go p { margin: 0 0 22px; }
+  .go .recall { text-align: start; }
+  .note { margin: 18px 4px 12px; text-align: center; }
+  .pdf-btn {
+    display: block; width: 100%; min-height: 58px; border: 0; border-radius: 14px; cursor: pointer;
+    background: var(--accent); color: #fff; font-size: 20px; font-weight: 600; -webkit-appearance: none; appearance: none;
+  }
+  .link { display: block; margin: 4px auto 0; border: 0; background: none; padding: 10px; min-height: 46px; color: var(--accent); text-decoration: underline; font-size: 16px; }
+  #status { margin: 10px 4px 0; text-align: center; font-weight: 600; color: var(--accent); }
+  #status.bad { color: var(--warn); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>תרגיל חשיפה יומי</h1>
+    <input type="date" id="date" aria-label="תאריך">
+  </header>
+  <ol class="steps" id="steps"><li>לפני</li><li>חשיפה</li><li>אחרי</li></ol>
+  <noscript><p class="card">כדי למלא את הדף צריך לפתוח אותו בדפדפן, למשל Safari או Chrome.</p></noscript>
+
+  <form id="form" autocomplete="off">
+    <section data-step="0">
+      <div class="card">
+      <div class="field" data-need="task">
+        <label class="q" for="task">מה התרגיל היום, ולכמה זמן?</label>
+        <p class="eg" id="eg1">למשל: להסתכל על ג׳וק בצנצנת סגורה, 10 דקות</p>
+        <textarea id="task" rows="2" aria-describedby="eg1"></textarea>
+      </div>
+      <div class="field" data-need="worry">
+        <label class="q" for="worry">מה הדבר הרע שאולי יקרה?</label>
+        <p class="eg" id="eg2">למשל: לא אצליח להתמודד עם אי-הנעימות</p>
+        <textarea id="worry" rows="2" aria-describedby="eg2"></textarea>
+      </div>
+      <fieldset class="field" data-need="chance">
+        <legend class="q">כמה סביר שזה יקרה?</legend>
+        <div class="scale"><label><input type="radio" name="chance" value="0"><span>0</span></label><label><input type="radio" name="chance" value="10"><span>10</span></label><label><input type="radio" name="chance" value="20"><span>20</span></label><label><input type="radio" name="chance" value="30"><span>30</span></label><label><input type="radio" name="chance" value="40"><span>40</span></label><label><input type="radio" name="chance" value="50"><span>50</span></label><label><input type="radio" name="chance" value="60"><span>60</span></label><label><input type="radio" name="chance" value="70"><span>70</span></label><label><input type="radio" name="chance" value="80"><span>80</span></label><label><input type="radio" name="chance" value="90"><span>90</span></label><label><input type="radio" name="chance" value="100"><span>100</span></label></div>
+        <div class="ends"><span>0 = לא יקרה</span><span>100 = יקרה בטוח</span></div>
+      </fieldset>
+      <fieldset class="field" data-need="severity">
+        <legend class="q">ואם זה יקרה, כמה חמור זה יהיה?</legend>
+        <div class="scale"><label><input type="radio" name="severity" value="0"><span>0</span></label><label><input type="radio" name="severity" value="10"><span>10</span></label><label><input type="radio" name="severity" value="20"><span>20</span></label><label><input type="radio" name="severity" value="30"><span>30</span></label><label><input type="radio" name="severity" value="40"><span>40</span></label><label><input type="radio" name="severity" value="50"><span>50</span></label><label><input type="radio" name="severity" value="60"><span>60</span></label><label><input type="radio" name="severity" value="70"><span>70</span></label><label><input type="radio" name="severity" value="80"><span>80</span></label><label><input type="radio" name="severity" value="90"><span>90</span></label><label><input type="radio" name="severity" value="100"><span>100</span></label></div>
+        <div class="ends"><span>0 = בכלל לא</span><span>100 = הכי חמור</span></div>
+      </fieldset>
+      <fieldset class="field" data-need="before">
+        <legend class="q">כמה חרדה יש לך עכשיו, לפני שמתחילים?</legend>
+        <div class="scale"><label><input type="radio" name="before" value="0"><span>0</span></label><label><input type="radio" name="before" value="10"><span>10</span></label><label><input type="radio" name="before" value="20"><span>20</span></label><label><input type="radio" name="before" value="30"><span>30</span></label><label><input type="radio" name="before" value="40"><span>40</span></label><label><input type="radio" name="before" value="50"><span>50</span></label><label><input type="radio" name="before" value="60"><span>60</span></label><label><input type="radio" name="before" value="70"><span>70</span></label><label><input type="radio" name="before" value="80"><span>80</span></label><label><input type="radio" name="before" value="90"><span>90</span></label><label><input type="radio" name="before" value="100"><span>100</span></label></div>
+        <div class="ends"><span>0 = בלי חרדה</span><span>100 = הכי חזקה</span></div>
+      </fieldset>
+      </div>
+      <button class="pdf-btn" id="start" type="button">להתחיל בחשיפה</button>
+    </section>
+
+    <section data-step="1" hidden>
+      <div class="card go">
+        <h2 tabindex="-1">זה הזמן להתחיל בחשיפה</h2>
+        <p>כשסיימת, חוזרים לכאן וממשיכים.<br>התשובות שלך נשמרות בדף עד סוף היום.</p>
+        <p class="recall"><b>התרגיל שלך</b><span data-show="task"></span></p>
+        <button class="pdf-btn" id="done" type="button">סיימתי את החשיפה</button>
+        <button class="link" data-go="0" type="button">חזרה לתיקון התשובות</button>
+      </div>
+    </section>
+
+    <section data-step="2" hidden>
+      <div class="card">
+      <fieldset class="field" data-need="peak">
+        <legend class="q">כמה חרדה הרגשת ברגע השיא?</legend>
+        <div class="scale"><label><input type="radio" name="peak" value="0"><span>0</span></label><label><input type="radio" name="peak" value="10"><span>10</span></label><label><input type="radio" name="peak" value="20"><span>20</span></label><label><input type="radio" name="peak" value="30"><span>30</span></label><label><input type="radio" name="peak" value="40"><span>40</span></label><label><input type="radio" name="peak" value="50"><span>50</span></label><label><input type="radio" name="peak" value="60"><span>60</span></label><label><input type="radio" name="peak" value="70"><span>70</span></label><label><input type="radio" name="peak" value="80"><span>80</span></label><label><input type="radio" name="peak" value="90"><span>90</span></label><label><input type="radio" name="peak" value="100"><span>100</span></label></div>
+        <div class="ends"><span>0 = בלי חרדה</span><span>100 = הכי חזקה</span></div>
+      </fieldset>
+      <p class="recall" id="worry-recall"><b>לפני החשיפה חששת מזה</b><span data-show="worry"></span></p>
+      <fieldset class="field" data-need="happened">
+        <legend class="q">האם זה קרה?</legend>
+        <div class="thirds"><label><input type="radio" name="happened" value="לא"><span>לא</span></label><label><input type="radio" name="happened" value="חלקית"><span>חלקית</span></label><label><input type="radio" name="happened" value="כן"><span>כן</span></label></div>
+      </fieldset>
+      <fieldset class="field" data-need="actual">
+        <legend class="q">כמה חמור זה היה בפועל?</legend>
+        <div class="scale"><label><input type="radio" name="actual" value="0"><span>0</span></label><label><input type="radio" name="actual" value="10"><span>10</span></label><label><input type="radio" name="actual" value="20"><span>20</span></label><label><input type="radio" name="actual" value="30"><span>30</span></label><label><input type="radio" name="actual" value="40"><span>40</span></label><label><input type="radio" name="actual" value="50"><span>50</span></label><label><input type="radio" name="actual" value="60"><span>60</span></label><label><input type="radio" name="actual" value="70"><span>70</span></label><label><input type="radio" name="actual" value="80"><span>80</span></label><label><input type="radio" name="actual" value="90"><span>90</span></label><label><input type="radio" name="actual" value="100"><span>100</span></label></div>
+        <div class="ends"><span>0 = בכלל לא</span><span>100 = הכי חמור</span></div>
+      </fieldset>
+      <div class="field" data-need="learned">
+        <label class="q" for="learned">מה למדת?</label>
+        <p class="eg" id="eg3">למשל: היה מאוד לא נעים, והצלחתי להתמודד עם זה</p>
+        <textarea id="learned" rows="2" aria-describedby="eg3"></textarea>
+      </div>
+      </div>
+      <p class="note"><strong>הדף לא שומר תרגילים קודמים.</strong><br>בסיום התרגיל של כל יום יש לשמור אותו <span style="white-space:nowrap">כ-PDF.</span></p>
+      <button class="pdf-btn" id="pdf" type="button">סיום ושמירה כ-PDF</button>
+      <button class="link" data-go="0" type="button">חזרה לתשובות שלפני</button>
+    </section>
+  </form>
+  <p id="status" role="status"></p>
+  <button class="link" id="clear" type="button">התחלה מחדש</button>
+</main>
+
+<script>
+(() => {
+  const KEY = 'exposure-today';
+  const $ = id => document.getElementById(id);
+  const TEXTS = ['task', 'worry', 'learned'];
+  const PICKS = ['chance', 'severity', 'before', 'peak', 'happened', 'actual'];
+  let step = 0, warned = false;
+
+  const now = () => {
+    const d = new Date();
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  };
+  const nice = s => s.split('-').reverse().map(Number).join('.');
+  const boxes = name => [...document.querySelectorAll(`input[name="${name}"]`)];
+  const grow = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+  const say = (text, bad) => { $('status').textContent = text; $('status').classList.toggle('bad', !!bad); };
+
+  function read() {
+    const d = { date: $('date').value || now(), step };
+    TEXTS.forEach(k => d[k] = $(k).value.trim());
+    PICKS.forEach(k => d[k] = boxes(k).filter(i => i.checked).map(i => i.value));
+    return d;
+  }
+  function fill(d) {
+    $('date').value = d.date || now();
+    TEXTS.forEach(k => { $(k).value = d[k] || ''; grow($(k)); });
+    PICKS.forEach(k => boxes(k).forEach(i => i.checked = (d[k] || []).includes(i.value)));
+    show(d.step || 0);
+  }
+  function show(n) {
+    step = n; warned = false; say('');
+    document.querySelectorAll('[data-step]').forEach(s => s.hidden = +s.dataset.step !== n);
+    [...$('steps').children].forEach((li, i) => {
+      li.className = i === n ? 'on' : i < n ? 'past' : '';
+      if (i === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    });
+    document.querySelectorAll('.missing').forEach(f => f.classList.remove('missing'));
+    document.querySelectorAll('[data-show]').forEach(e => e.textContent = $(e.dataset.show).value.trim());
+    $('worry-recall').hidden = !$('worry').value.trim();
+    TEXTS.forEach(k => grow($(k)));
+  }
+  function go(n) { show(n); keep(); window.scrollTo(0, 0); }
+  // Points at unanswered questions once; a second tap continues without them.
+  function complete() {
+    const d = read();
+    const missing = [...document.querySelectorAll(`[data-step="${step}"] [data-need]`)].filter(f => !d[f.dataset.need].length);
+    document.querySelectorAll('[data-need]').forEach(f => f.classList.toggle('missing', missing.includes(f)));
+    if (!missing.length || warned) return true;
+    warned = true;
+    say('יש שאלות בלי תשובה. אפשר להשלים, או ללחוץ שוב כדי להמשיך בלעדיהן.', true);
+    missing[0].scrollIntoView({ block: 'center' });
+    return false;
+  }
+  // Keeps only today's unfinished page, so a reload between "before" and "after" loses nothing.
+  function keep() {
+    try { localStorage.setItem(KEY, JSON.stringify({ day: now(), data: read() })); } catch (e) { /* storage unavailable */ }
+  }
+  function forget() { try { localStorage.removeItem(KEY); } catch (e) { /* storage unavailable */ } }
+
+  /* ---- PDF: drawn on a canvas (so Hebrew comes out right) and wrapped as a one-page PDF ---- */
+  function wrap(ctx, text, width) {
+    const lines = [];
+    text.split('\n').forEach(par => {
+      let line = '';
+      par.split(/\s+/).forEach(word => {
+        const joined = line ? line + ' ' + word : word;
+        if (ctx.measureText(joined).width <= width) { line = joined; return; }
+        if (line) lines.push(line);
+        line = '';
+        for (const ch of word) {
+          if (ctx.measureText(line + ch).width > width) { lines.push(line); line = ''; }
+          line += ch;
+        }
+      });
+      lines.push(line);
+    });
+    return lines;
+  }
+  function draw(d) {
+    const W = 1240, M = 90, QW = 400, PAD = 24, LH = 42;
+    const FONT = '-apple-system, "Arial Hebrew", "Segoe UI", Arial, sans-serif';
+    const outOf = v => v.length ? v[0] + ' מתוך 100' : '';
+    const rows = [
+      ['לפני החשיפה'],
+      ['התרגיל ומשכו', d.task],
+      ['הדבר הרע שאולי יקרה', d.worry],
+      ['כמה סביר שזה יקרה', outOf(d.chance)],
+      ['כמה חמור זה יהיה', outOf(d.severity)],
+      ['חרדה לפני שמתחילים', outOf(d.before)],
+      ['אחרי החשיפה'],
+      ['חרדה ברגע השיא', outOf(d.peak)],
+      ['האם זה קרה', d.happened.join('')],
+      ['כמה חמור זה היה בפועל', outOf(d.actual)],
+      ['מה למדתי', d.learned]
+    ];
+    const c = document.createElement('canvas'), ctx = c.getContext('2d');
+    const bold = '600 28px ' + FONT, plain = '28px ' + FONT;
+    const AW = W - 2 * M - QW;
+    const laid = rows.map(([q, a]) => {
+      if (a === undefined) return { head: q, h: 78 };
+      ctx.font = bold; const ql = wrap(ctx, q, QW - 2 * PAD);
+      ctx.font = plain; const al = wrap(ctx, a, AW - 2 * PAD);
+      return { ql, al, h: Math.max(ql.length, al.length) * LH + 2 * PAD };
+    });
+    const top = 250;
+    c.width = W;
+    c.height = Math.max(1754, top + laid.reduce((s, r) => s + r.h, 0) + M);   // A4, longer only if the text needs it
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const R = W - M;
+    ctx.fillStyle = '#1b2a2b';
+    ctx.font = '700 46px ' + FONT; ctx.fillText('תרגיל חשיפה יומי', R, 120);
+    ctx.font = plain; ctx.fillText('תאריך: ' + nice(d.date), R, 190);
+    ctx.strokeStyle = '#8a9a9b'; ctx.lineWidth = 2;
+    let y = top;
+    laid.forEach(({ head, ql, al, h }) => {
+      if (head) {
+        ctx.fillStyle = '#17615f'; ctx.fillRect(M, y, W - 2 * M, h);
+        ctx.fillStyle = '#fff'; ctx.font = bold; ctx.fillText(head, R - PAD, y + h / 2);
+        y += h; return;
+      }
+      ctx.fillStyle = '#e6eeed'; ctx.fillRect(R - QW, y, QW, h);
+      ctx.strokeRect(R - QW, y, QW, h); ctx.strokeRect(M, y, AW, h);
+      ctx.fillStyle = '#1b2a2b';
+      ctx.font = bold; ql.forEach((t, i) => ctx.fillText(t, R - PAD, y + PAD + LH * (i + .5)));
+      ctx.font = plain; al.forEach((t, i) => ctx.fillText(t, R - QW - PAD, y + PAD + LH * (i + .5)));
+      y += h;
+    });
+    return c;
+  }
+  function makePdf(canvas) {
+    const jpg = atob(canvas.toDataURL('image/jpeg', .92).split(',')[1]);
+    const w = 595, h = Math.round(595 * canvas.height / canvas.width);
+    const content = `q ${w} 0 0 ${h} 0 0 cm /I Do Q`;
+    const objs = [
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources << /XObject << /I 4 0 R >> >> /Contents 5 0 R >>`,
+      `<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n${jpg}\nendstream`,
+      `<< /Length ${content.length} >>\nstream\n${content}\nendstream`
+    ];
+    let out = '%PDF-1.4\n';
+    const at = objs.map((o, i) => { const p = out.length; out += `${i + 1} 0 obj\n${o}\nendobj\n`; return p; });
+    const xref = out.length;
+    out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + at.map(p => String(p).padStart(10, '0') + ' 00000 n \n').join('');
+    out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+    return Uint8Array.from(out, ch => ch.charCodeAt(0));
+  }
+  function download(file) {
+    const url = URL.createObjectURL(file), a = document.createElement('a');
+    a.href = url; a.download = file.name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  $('pdf').onclick = async () => {
+    if (!complete()) return;
+    const d = read();
+    say('');
+    const file = new File([makePdf(draw(d))], `תרגיל חשיפה ${nice(d.date)}.pdf`, { type: 'application/pdf' });
+    // Phones: the share sheet saves to Files or sends straight to WhatsApp or Mail. Computers: a normal download.
+    if (navigator.maxTouchPoints > 1 && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); say('ה-PDF מוכן. כל הכבוד על התרגול!'); return; }
+      catch (e) { if (e.name === 'AbortError') { say('ה-PDF עוד לא נשמר.', true); return; } }
+    }
+    download(file);
+    say('ה-PDF ירד למכשיר. כל הכבוד על התרגול!');
+  };
+
+  $('form').addEventListener('input', ev => {
+    const t = ev.target;
+    if (t.tagName === 'TEXTAREA') grow(t);
+    const field = t.closest('[data-need]');
+    if (field) field.classList.remove('missing');
+    say('');
+    keep();
+  });
+  $('date').addEventListener('input', keep);
+  $('start').onclick = () => { if (complete()) go(1); };
+  $('done').onclick = () => go(2);
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(+b.dataset.go));
+  $('clear').onclick = () => {
+    if (!confirm('להתחיל מחדש? מה שלא נשמר כ-PDF יימחק.')) return;
+    forget(); fill({}); window.scrollTo(0, 0);
+  };
+
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* storage unavailable */ }
+  if (saved && saved.day === now()) fill(saved.data); else { forget(); fill({}); }
+})();
+</script>
+</body>
+</html>
