@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="format-detection" content="telephone=no, date=no">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>אזור מטפל</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main>
+  <header><h1 id="title">אזור מטפל</h1></header>
+  <p class="message" id="message" role="status"></p>
+  <section class="card" id="login" hidden>
+    <p style="margin-top:0">הכניסה היא רק עם חשבון Google שהוגדר כמטפל.</p>
+    <button class="pdf-btn" id="google" type="button">כניסה עם Google</button>
+  </section>
+  <div id="area" hidden>
+    <div class="who"><button class="link" id="back" type="button" hidden>חזרה לרשימה</button><span></span><button class="link" id="out" type="button">יציאה</button></div>
+    <div id="content"></div>
+  </div>
+</main>
+<script type="module" src="therapist.js"></script>
+</body>
+</html>
