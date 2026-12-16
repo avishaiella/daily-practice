@@ -1,5 +1,14 @@
-import * as db from './backend.js';
-import { h, nice, progressView, errorText } from './ui.js';
+import * as db from './backend.js?v=2';
+import { h, nice, progressView, errorText } from './ui.js?v=2';
+import { thoughtsView } from './thoughts-ui.js?v=2';
+
+// Each tool is a category in the list, with its own words and its own view of the entries.
+const TOOLS = {
+  exposure: { name: 'תיעוד חשיפות', many: 'חשיפות', last: 'חשיפה אחרונה', view: progressView,
+    ask: e => `למחוק לצמיתות את החשיפה מתאריך ${nice(e.date)}?`, gone: 'החשיפה נמחקה.' },
+  thoughts: { name: 'ניטור מחשבות וחלופות', many: 'רישומים', last: 'רישום אחרון', view: thoughtsView,
+    ask: e => `למחוק לצמיתות את הרישום מתאריך ${nice(e.date)}?`, gone: 'הרישום נמחק.' }
+};
 
 const $ = id => document.getElementById(id);
 const tell = (text, bad) => { $('message').textContent = text; $('message').classList.toggle('bad', !!bad); };
@@ -27,22 +36,31 @@ function list() {
   const label = h('input', { type: 'text', id: 'label', maxLength: 60, required: true });
   const form = h('form', { className: 'card', onsubmit: ev => {
     ev.preventDefault();
-    if (label.value.trim()) change(() => db.addPatient(label.value.trim()), 'נוסף. הקישור האישי נמצא בתוך הכרטיס.');
+    const tool = new FormData(form).get('tool');
+    if (label.value.trim()) change(() => db.addPatient(label.value.trim(), tool), 'נוסף. הקישור האישי נמצא בתוך הכרטיס.');
   } }, h('label', { className: 'q', htmlFor: 'label' }, 'הוספת מטופל/ת'),
     h('p', { className: 'eg' }, 'כינוי או ראשי תיבות. מופיע רק אצלך.'), label,
+    h('fieldset', { className: 'field', style: 'margin:16px 0 0' }, h('legend', { className: 'q' }, 'איזה כלי?'),
+      h('div', { className: 'halves' }, ...Object.entries(TOOLS).map(([value, t]) =>
+        h('label', {}, h('input', { type: 'radio', name: 'tool', value, required: true }), h('span', {}, t.name))))),
     h('button', { className: 'small-btn', style: 'margin-top:10px' }, 'הוספה'));
-  const cards = [...patients].sort((a, b) => a.label.localeCompare(b.label, 'he')).map(p => {
-    const last = p.entries.at(-1);
+  const card = p => {
+    const last = p.entries.at(-1), t = TOOLS[p.tool];
     return h('button', { type: 'button', className: 'person', onclick: () => { open = p.pid; tell(''); draw(); window.scrollTo(0, 0); } },
       h('b', {}, p.label),
-      h('small', {}, last ? `חשיפה אחרונה: ${nice(last.date)} · ${p.entries.length} בסך הכול` : 'עוד אין חשיפות'),
+      h('small', {}, last ? `${t.last}: ${nice(last.date)} · ${p.entries.length} בסך הכול` : `עוד אין ${t.many}`),
       h('small', {}, status(p)));
+  };
+  const groups = Object.entries(TOOLS).map(([tool, t]) => {
+    const mine = patients.filter(p => p.tool === tool).sort((a, b) => a.label.localeCompare(b.label, 'he'));
+    return h('section', { className: 'group' }, h('h2', {}, t.name),
+      ...(mine.length ? mine.map(card) : [h('p', { className: 'eg' }, 'עוד אין כאן מטופלים.')]));
   });
-  return [...cards, form];
+  return [...groups, form];
 }
 
 function person(p) {
-  const joined = !!p.invite?.claimedBy, parts = [];
+  const joined = !!p.invite?.claimedBy, t = TOOLS[p.tool], parts = [h('p', { className: 'eg kind' }, t.name)];
   if (p.invite && !joined) {
     const url = link(p.invite.code), field = h('input', { type: 'text', readOnly: true, value: url, dir: 'ltr', onfocus: ev => ev.target.select() });
     field.setAttribute('aria-label', 'קישור אישי להרשמה');
@@ -52,17 +70,17 @@ function person(p) {
         try { await navigator.clipboard.writeText(url); tell('הקישור הועתק.'); } catch (e) { field.focus(); tell('אפשר להעתיק את הקישור מהשדה.', true); }
       } }, 'העתקת הקישור')));
   }
-  parts.push(progressView(p.entries, { onDelete: e => {
-    if (confirm(`למחוק לצמיתות את החשיפה מתאריך ${nice(e.date)}?`)) change(() => db.deleteEntry(p.pid, e.id), 'החשיפה נמחקה.');
+  parts.push(t.view(p.entries, { onDelete: e => {
+    if (confirm(t.ask(e))) change(() => db.deleteEntry(p.pid, e.id, p.tool), t.gone);
   } }));
   parts.push(h('section', { className: 'card' }, h('h2', {}, 'ניהול'), h('p', { className: 'eg' }, status(p)),
     h('div', { className: 'row' },
       h('button', { type: 'button', className: 'small-btn', onclick: () => {
-        if (confirm(joined ? 'ליצור קישור חדש? הגישה של החשבון הנוכחי תיפסק, והחשיפות יישמרו ויעברו לחשבון הבא.' : 'ליצור קישור חדש? הקישור הקודם יפסיק לעבוד.'))
-          change(() => db.renewInvite(p.pid), 'נוצר קישור חדש.');
+        if (confirm(joined ? `ליצור קישור חדש? הגישה של החשבון הנוכחי תיפסק, וה${t.many} יישמרו ויעברו לחשבון הבא.` : 'ליצור קישור חדש? הקישור הקודם יפסיק לעבוד.'))
+          change(() => db.renewInvite(p.pid, p.tool), 'נוצר קישור חדש.');
       } }, joined ? 'שכחו סיסמה? קישור חדש' : 'קישור חדש'),
       h('button', { type: 'button', className: 'small-btn danger', onclick: () => {
-        if (confirm(`למחוק לצמיתות את ${p.label} ואת כל ${p.entries.length} החשיפות? אי אפשר לשחזר.`)) change(() => db.deletePatient(p.pid), 'הכול נמחק.');
+        if (confirm(`למחוק לצמיתות את ${p.label} ואת כל ה${t.many} (${p.entries.length})? אי אפשר לשחזר.`)) change(() => db.deletePatient(p.pid, p.tool), 'הכול נמחק.');
       } }, 'מחיקת כל הנתונים'))));
   return parts;
 }

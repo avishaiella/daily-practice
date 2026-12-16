@@ -33,13 +33,20 @@ export const signInGoogle = () => {
 export const signOut = () => fbSignOut(auth);
 
 /* ---- patient ---- */
-// The record this account is linked to, or null when it has none (or the therapist cancelled the link).
-export async function myRecord(uid) {
+// A record uses one tool: 'exposure' (also when none is named, as in the first records) or 'thoughts'.
+// Each tool keeps its entries in a collection of its own.
+const toolOf = data => data?.tool === 'thoughts' ? 'thoughts' : 'exposure';
+const entriesOf = (pid, tool) => collection(db, 'patients', pid, tool === 'thoughts' ? 'thoughts' : 'entries');
+
+async function myInvite(uid) {
   const user = await getDoc(doc(db, 'users', uid));
   if (!user.exists()) return null;
-  try { return (await getDoc(doc(db, 'invites', user.data().code))).data()?.pid ?? null; }
+  try { return (await getDoc(doc(db, 'invites', user.data().code))).data() ?? null; }
   catch (e) { if (e.code === 'permission-denied') return null; throw e; }
 }
+// The record this account is linked to, or null when it has none (or the therapist cancelled the link).
+export const myRecord = async uid => (await myInvite(uid))?.pid ?? null;
+export const myTool = async uid => toolOf(await myInvite(uid));
 export async function claim(code, user) {
   const invite = await getDoc(doc(db, 'invites', code));
   if (!invite.exists()) throw Object.assign(new Error('invite'), { code: 'permission-denied' });
@@ -50,8 +57,8 @@ export async function claim(code, user) {
   await batch.commit();
   return invite.data().pid;
 }
-export async function saveEntry(pid, id, entry) {
-  const ref = doc(db, 'patients', pid, 'entries', id);
+export async function saveEntry(pid, id, entry, tool) {
+  const ref = doc(entriesOf(pid, tool), id);
   try { await setDoc(ref, { ...entry, createdAt: serverTimestamp() }); }
   catch (e) {
     // Entries cannot be overwritten, so a retry after a lost reply is refused; the entry is then already there.
@@ -59,8 +66,8 @@ export async function saveEntry(pid, id, entry) {
     throw e;
   }
 }
-export async function listEntries(pid) {
-  const snap = await getDocs(collection(db, 'patients', pid, 'entries'));
+export async function listEntries(pid, tool) {
+  const snap = await getDocs(entriesOf(pid, tool));
   return snap.docs.map(d => ({ ...d.data(), id: d.id, at: d.data().createdAt?.toMillis?.() ?? 0 }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
 }
@@ -75,14 +82,14 @@ export async function listPatients() {
   const names = Object.fromEntries(users.docs.map(d => [d.id, d.data().username]));
   const byPatient = Object.fromEntries(invites.docs.map(d => [d.data().pid, { code: d.id, claimedBy: d.data().claimedBy }]));
   return Promise.all(patients.docs.map(async d => {
-    const invite = byPatient[d.id] || null;
-    return { pid: d.id, label: d.data().label, invite, username: invite?.claimedBy ? names[invite.claimedBy] : null, entries: await listEntries(d.id) };
+    const invite = byPatient[d.id] || null, tool = toolOf(d.data());
+    return { pid: d.id, label: d.data().label, tool, invite, username: invite?.claimedBy ? names[invite.claimedBy] : null, entries: await listEntries(d.id, tool) };
   }));
 }
-export async function addPatient(label) {
+export async function addPatient(label, tool) {
   const ref = doc(collection(db, 'patients')), code = newCode(), batch = writeBatch(db);
-  batch.set(ref, { label });
-  batch.set(doc(db, 'invites', code), { pid: ref.id, claimedBy: null });
+  batch.set(ref, { label, tool });
+  batch.set(doc(db, 'invites', code), { pid: ref.id, claimedBy: null, tool });
   await batch.commit();
 }
 async function dropInvites(pid, batch) {
@@ -92,18 +99,18 @@ async function dropInvites(pid, batch) {
     if (d.data().claimedBy) batch.delete(doc(db, 'users', d.data().claimedBy));
   });
 }
-export async function renewInvite(pid) {
+export async function renewInvite(pid, tool) {
   const batch = writeBatch(db);
   await dropInvites(pid, batch);
-  batch.set(doc(db, 'invites', newCode()), { pid, claimedBy: null });
+  batch.set(doc(db, 'invites', newCode()), { pid, claimedBy: null, tool });
   await batch.commit();
 }
-export const deleteEntry = (pid, id) => deleteDoc(doc(db, 'patients', pid, 'entries', id));
-export async function deletePatient(pid) {
+export const deleteEntry = (pid, id, tool) => deleteDoc(doc(entriesOf(pid, tool), id));
+export async function deletePatient(pid, tool) {
   const batch = writeBatch(db);
   await dropInvites(pid, batch);      // access ends first
   await batch.commit();
-  const entries = await getDocs(collection(db, 'patients', pid, 'entries'));
+  const entries = await getDocs(entriesOf(pid, tool));
   for (const d of entries.docs) await deleteDoc(d.ref);
   await deleteDoc(doc(db, 'patients', pid));
 }

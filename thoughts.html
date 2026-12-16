@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="format-detection" content="telephone=no, date=no">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>ניטור מחשבות וחלופות</title>
+<link rel="stylesheet" href="app.css?v=2">
+</head>
+<body>
+<main>
+  <header>
+    <h1>ניטור מחשבות וחלופות</h1>
+    <input type="date" id="date" aria-label="תאריך" hidden>
+  </header>
+  <noscript><p class="card">כדי למלא את הדף צריך לפתוח אותו בדפדפן, למשל Safari או Chrome.</p></noscript>
+  <p class="message" id="message" role="status"></p>
+
+  <div id="home" hidden>
+    <div class="who"><span id="who"></span><button class="link" id="out" type="button">יציאה</button></div>
+    <div class="tabs"><button type="button" data-tab="today">רישום חדש</button><button type="button" data-tab="progress">הרישומים שלי</button></div>
+    <div id="today">
+      <ol class="steps two" id="steps"><li>מה קרה</li><li>מבט נוסף</li></ol>
+      <form id="form" autocomplete="off">
+        <section data-step="0">
+          <div class="card">
+            <div class="field" data-need="event">
+              <label class="q" for="event">מה קרה?</label>
+              <p class="eg" id="eg1">האירוע שהתחיל את זה. למשל: שלחתי הודעה לחברה ועוד לא קיבלתי תשובה</p>
+              <textarea maxlength="2000" id="event" rows="2" aria-describedby="eg1"></textarea>
+            </div>
+            <div class="field" data-need="thought">
+              <label class="q" for="thought">איזו מחשבה עברה לך בראש?</label>
+              <p class="eg" id="eg2">למשל: היא בטח כועסת עליי</p>
+              <textarea maxlength="2000" id="thought" rows="2" aria-describedby="eg2"></textarea>
+            </div>
+            <fieldset class="field" data-need="emotions">
+              <legend class="q">מה הרגשת?</legend>
+              <p class="eg">אפשר לבחור יותר מאחד</p>
+              <div class="chips" data-chips="emotions"></div>
+              <input type="text" id="emotions-other" maxlength="100" placeholder="רגש אחר" aria-label="רגש אחר">
+            </fieldset>
+            <div class="field" data-need="behavior">
+              <label class="q" for="behavior">מה עשית בעקבות זה?</label>
+              <p class="eg" id="eg3">למשל: בדקתי את הטלפון שוב ושוב</p>
+              <textarea maxlength="2000" id="behavior" rows="2" aria-describedby="eg3"></textarea>
+            </div>
+          </div>
+          <button class="pdf-btn" id="next" type="button">להמשיך למבט נוסף</button>
+        </section>
+
+        <section data-step="1" hidden>
+          <div class="card">
+            <p class="recall"><b>מה קרה</b><span data-show="event"></span></p>
+            <p class="recall"><b>המחשבה שעלתה</b><span data-show="thought"></span></p>
+            <div class="field" data-need="altThought">
+              <label class="q" for="altThought">איזו דרך נוספת ניתן לראות את הסיטואציה?</label>
+              <p class="eg" id="eg4">למשל: יכול להיות שהיא עסוקה ותענה מאוחר יותר</p>
+              <textarea maxlength="2000" id="altThought" rows="2" aria-describedby="eg4"></textarea>
+              <details class="hint"><summary>צריך רעיון?</summary>
+                <ul><li>איזה הסבר אחר יכול להיות למה שקרה?</li><li>מה היית עונה לחבר או לחברה שחשבו ככה?</li><li>איך זה ייראה בעוד שבוע?</li></ul>
+              </details>
+            </div>
+            <fieldset class="field" data-need="altEmotions">
+              <legend class="q">איזה רגש המחשבה הזו מעוררת?</legend>
+              <p class="eg">אפשר לבחור יותר מאחד</p>
+              <div class="chips" data-chips="altEmotions"></div>
+              <input type="text" id="altEmotions-other" maxlength="100" placeholder="רגש אחר" aria-label="רגש אחר">
+            </fieldset>
+            <div class="field" data-need="altBehavior">
+              <label class="q" for="altBehavior">לאיזו התנהגות היא מובילה?</label>
+              <p class="eg" id="eg5">למשל: להניח את הטלפון ולחזור למה שעשיתי</p>
+              <textarea maxlength="2000" id="altBehavior" rows="2" aria-describedby="eg5"></textarea>
+            </div>
+          </div>
+          <button class="pdf-btn" id="save" type="button">סיום ושמירה</button>
+          <button class="link" id="back" type="button">חזרה לתשובות הקודמות</button>
+        </section>
+      </form>
+      <p id="status" role="status"></p>
+      <button class="link" id="clear" type="button">התחלה מחדש</button>
+    </div>
+    <div id="progress" hidden></div>
+  </div>
+</main>
+<script type="module" src="thoughts.js?v=2"></script>
+</body>
+</html>

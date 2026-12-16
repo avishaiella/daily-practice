@@ -1,5 +1,5 @@
-import * as db from './backend.js';
-import { now, nice, h, progressView, errorText } from './ui.js';
+import * as db from './backend.js?v=2';
+import { now, nice, h, progressView, errorText } from './ui.js?v=2';
 
 const KEY = 'exposure-draft';
 const $ = id => document.getElementById(id);
@@ -19,7 +19,10 @@ const boxes = name => [...document.querySelectorAll(`input[name="${name}"]`)];
 const grow = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
 const say = (text, bad) => { $('status').textContent = text; $('status').classList.toggle('bad', !!bad); };
 const tell = (text, bad) => { $('message').textContent = text; $('message').classList.toggle('bad', !!bad); };
-const view = id => ['account', 'unlinked', 'home'].forEach(v => $(v).hidden = v !== id);
+const view = id => {
+  ['account', 'unlinked', 'home'].forEach(v => $(v).hidden = v !== id);
+  document.querySelector('h1').textContent = document.title = id === 'home' ? 'תרגיל חשיפה יומי' : 'תרגול יומי';   // the sign-in page serves every tool
+};
 
 /* ---- today's exposure ---- */
 function read() {
@@ -170,7 +173,10 @@ async function enter(u) {
   }
   if (user !== u) return;
   if (!pid) { $('date').hidden = true; view('unlinked'); return; }
-  try { entries = await db.listEntries(pid); } catch (e) { retry(u, e); return; }
+  try {
+    if (await db.myTool(u.uid) === 'thoughts') { location.replace('thoughts.html'); return; }
+    entries = await db.listEntries(pid);
+  } catch (e) { retry(u, e); return; }
   if (user !== u) return;
   $('who').textContent = 'שלום, ' + u.username;
   view('home'); refresh(); restore(); tab('today');

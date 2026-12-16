@@ -1,6 +1,5 @@
 // Shared by the patient page and the therapist page: progress view, charts and PDF.
-export const now = () => {
-  const d = new Date();
+export const now = (d = new Date()) => {
   return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
 };
 export const nice = s => s.split('-').reverse().map(Number).join('.');
@@ -139,23 +138,9 @@ function wrap(ctx, text, width) {
   });
   return lines;
 }
-function draw(d) {
+function draw({ title, date, rows }) {
   const W = 1240, M = 90, QW = 400, PAD = 24, LH = 42;
   const FONT = '-apple-system, "Arial Hebrew", "Segoe UI", Arial, sans-serif';
-  const outOf = v => v == null ? '' : v + ' מתוך 100';
-  const rows = [
-    ['לפני החשיפה'],
-    ['התרגיל ומשכו', d.task],
-    ['הדבר הרע שאולי יקרה', d.worry],
-    ['כמה סביר שזה יקרה', outOf(d.chance)],
-    ['כמה חמור זה יהיה', outOf(d.severity)],
-    ['חרדה לפני שמתחילים', outOf(d.before)],
-    ['אחרי החשיפה'],
-    ['חרדה ברגע השיא', outOf(d.peak)],
-    ['האם זה קרה', d.happened],
-    ['כמה חמור זה היה בפועל', outOf(d.actual)],
-    ['מה למדתי', d.learned]
-  ];
   const c = document.createElement('canvas'), ctx = c.getContext('2d');
   const bold = '600 28px ' + FONT, plain = '28px ' + FONT;
   const AW = W - 2 * M - QW;
@@ -172,8 +157,8 @@ function draw(d) {
   ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   const R = W - M;
   ctx.fillStyle = '#1b2a2b';
-  ctx.font = '700 46px ' + FONT; ctx.fillText('תרגיל חשיפה יומי', R, 120);
-  ctx.font = plain; ctx.fillText('תאריך: ' + nice(d.date), R, 190);
+  ctx.font = '700 46px ' + FONT; ctx.fillText(title, R, 120);
+  ctx.font = plain; ctx.fillText('תאריך: ' + nice(date), R, 190);
   ctx.strokeStyle = '#8a9a9b'; ctx.lineWidth = 2;
   let y = top;
   laid.forEach(({ head, ql, al, h }) => {
@@ -217,14 +202,31 @@ function download(file) {
 }
 
 // Returns false when the share sheet was closed without saving.
-export async function sharePdf(d) {
-  const file = new File([makePdf(draw(d))], `תרגיל חשיפה ${nice(d.date)}.pdf`, { type: 'application/pdf' });
+export async function savePdf({ title, name, date, rows }) {
+  const file = new File([makePdf(draw({ title, date, rows }))], `${name} ${nice(date)}.pdf`, { type: 'application/pdf' });
   if (navigator.maxTouchPoints > 1 && navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return true; }
     catch (e) { if (e.name === 'AbortError') return false; }
   }
   download(file);
   return true;
+}
+
+function sharePdf(d) {
+  const outOf = v => v == null ? '' : v + ' מתוך 100';
+  return savePdf({ title: 'תרגיל חשיפה יומי', name: 'תרגיל חשיפה', date: d.date, rows: [
+    ['לפני החשיפה'],
+    ['התרגיל ומשכו', d.task],
+    ['הדבר הרע שאולי יקרה', d.worry],
+    ['כמה סביר שזה יקרה', outOf(d.chance)],
+    ['כמה חמור זה יהיה', outOf(d.severity)],
+    ['חרדה לפני שמתחילים', outOf(d.before)],
+    ['אחרי החשיפה'],
+    ['חרדה ברגע השיא', outOf(d.peak)],
+    ['האם זה קרה', d.happened],
+    ['כמה חמור זה היה בפועל', outOf(d.actual)],
+    ['מה למדתי', d.learned]
+  ] });
 }
 
 export function errorText(e) {
