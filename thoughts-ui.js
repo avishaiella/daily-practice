@@ -2,8 +2,8 @@
 import { now, nice, h, savePdf } from './ui.js?v=3';
 
 const outOf = v => v == null ? '' : v + ' מתוך 100';
-const first = e => [['המחשבה', e.thought], ['הרגש', e.emotions], ['כמה היא משכנעת', outOf(e.belief)], ['ההתנהגות', e.behavior]];
-const other = e => [['דרך נוספת לראות את זה', e.altThought], ['הרגש', e.altEmotions], ['כמה היא משכנעת', outOf(e.altBelief)], ['ההתנהגות', e.altBehavior]];
+const first = e => [['המחשבה', e.thought], ['כמה היא משכנעת', outOf(e.belief)], ['הרגש', e.emotions], ['ההתנהגות', e.behavior]];
+const other = e => [['דרך נוספת לראות את זה', e.altThought], ['כמה היא משכנעת', outOf(e.altBelief)], ['הרגש', e.altEmotions], ['ההתנהגות', e.altBehavior]];
 const list = rows => h('dl', {}, ...rows.flatMap(([q, a]) => [h('dt', {}, q), h('dd', {}, a || 'לא צוין')]));
 
 function recordView(e, { onDelete } = {}) {
