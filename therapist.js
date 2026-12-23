@@ -1,6 +1,6 @@
-import * as db from './backend.js?v=2';
-import { h, nice, progressView, errorText } from './ui.js?v=2';
-import { thoughtsView } from './thoughts-ui.js?v=2';
+import * as db from './backend.js?v=3';
+import { h, nice, progressView, errorText } from './ui.js?v=3';
+import { thoughtsView } from './thoughts-ui.js?v=3';
 
 // Each tool is a category in the list, with its own words and its own view of the entries.
 const TOOLS = {

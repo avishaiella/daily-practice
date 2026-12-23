@@ -1,7 +1,7 @@
 // Thought record page. Signing in and up happens on index.html, which sends each account to its own tool.
-import * as db from './backend.js?v=2';
-import { now, h, errorText } from './ui.js?v=2';
-import { thoughtsView } from './thoughts-ui.js?v=2';
+import * as db from './backend.js?v=3';
+import { now, h, errorText } from './ui.js?v=3';
+import { thoughtsView } from './thoughts-ui.js?v=3';
 
 const KEY = 'thoughts-draft';
 const $ = id => document.getElementById(id);
@@ -11,24 +11,29 @@ const EMOTIONS = {
   altEmotions: ['הקלה', 'רוגע', 'ביטחון', 'תקווה', 'סקרנות', 'חמלה', 'פחות חרדה', 'עדיין חרדה']
 };
 const PICKS = Object.keys(EMOTIONS);
+const SCORES = ['belief', 'altBelief'];   // how convincing each thought is, 0-100
 let step = 0, warned = false, busy = false, user = null, pid = null, entries = [], draftId = null;
 
 PICKS.forEach(k => document.querySelector(`[data-chips="${k}"]`).append(...EMOTIONS[k].map(v =>
   h('label', {}, h('input', { type: 'checkbox', name: k, value: v }), h('span', {}, v)))));
+SCORES.forEach(k => document.querySelector(`[data-scale="${k}"]`).append(...Array.from({ length: 11 }, (_, i) =>
+  h('label', {}, h('input', { type: 'radio', name: k, value: i * 10 }), h('span', {}, String(i * 10))))));
 const boxes = name => [...document.querySelectorAll(`input[name="${name}"]`)];
 const grow = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
 const say = (text, bad) => { $('status').textContent = text; $('status').classList.toggle('bad', !!bad); };
 const tell = (text, bad) => { $('message').textContent = text; $('message').classList.toggle('bad', !!bad); };
 
 /* ---- one record ---- */
-// The answers as they are saved: every field is text.
+// The answers as they are saved: text, and a number (or null) for each score.
 function read() {
   const d = { date: $('date').value || now() };
   TEXTS.forEach(k => d[k] = $(k).value.trim());
   PICKS.forEach(k => d[k] = [...boxes(k).filter(i => i.checked).map(i => i.value), $(k + '-other').value.trim()].filter(Boolean).join(', '));
+  SCORES.forEach(k => { const on = boxes(k).find(i => i.checked); d[k] = on ? Number(on.value) : null; });
   return d;
 }
-const empty = () => { const d = read(); return ![...TEXTS, ...PICKS].some(k => d[k]); };
+const blank = v => v == null || v === '';
+const empty = () => { const d = read(); return [...TEXTS, ...PICKS, ...SCORES].every(k => blank(d[k])); };
 function fill(d) {
   $('date').value = d.date || now();
   TEXTS.forEach(k => $(k).value = d[k] || '');
@@ -37,6 +42,7 @@ function fill(d) {
     boxes(k).forEach(i => i.checked = picked.includes(i.value));
     $(k + '-other').value = picked.filter(v => !EMOTIONS[k].includes(v)).join(', ');
   });
+  SCORES.forEach(k => boxes(k).forEach(i => i.checked = d[k] != null && Number(i.value) === d[k]));
   show(d.step || 0);
 }
 function show(n) {
@@ -57,7 +63,7 @@ function go(n) { show(n); keep(); window.scrollTo(0, 0); }
 // Points at unanswered questions once; a second tap continues without them.
 function complete() {
   const d = read();
-  const missing = [...document.querySelectorAll(`[data-step="${step}"] [data-need]`)].filter(f => !d[f.dataset.need]);
+  const missing = [...document.querySelectorAll(`[data-step="${step}"] [data-need]`)].filter(f => blank(d[f.dataset.need]));
   document.querySelectorAll('[data-need]').forEach(f => f.classList.toggle('missing', missing.includes(f)));
   if (!missing.length || warned) return true;
   warned = true;
@@ -96,6 +102,7 @@ $('save').onclick = async () => {
   busy = $('save').disabled = true; say('שומר...');
   try {
     await db.saveEntry(pid, draftId, entry, 'thoughts');
+    db.notify(pid, draftId, 'thoughts');
     fresh();
     tell('הרישום נשמר. כל הכבוד על התרגול!');
     entries = await db.listEntries(pid, 'thoughts').catch(() => [...entries, { ...entry, id: 'new', at: Date.now() }]);

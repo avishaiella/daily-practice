@@ -1,5 +1,5 @@
-import * as db from './backend.js?v=2';
-import { now, nice, h, progressView, errorText } from './ui.js?v=2';
+import * as db from './backend.js?v=3';
+import { now, nice, h, progressView, errorText } from './ui.js?v=3';
 
 const KEY = 'exposure-draft';
 const $ = id => document.getElementById(id);
@@ -99,6 +99,7 @@ $('save').onclick = async () => {
   busy = $('save').disabled = true; say('שומר...');
   try {
     await db.saveEntry(pid, draftId, entry);
+    db.notify(pid, draftId, 'exposure');
     fresh();
     tell('החשיפה נשמרה. כל הכבוד על התרגול!');
     entries = await db.listEntries(pid).catch(() => [...entries, { ...entry, id: 'new', at: Date.now() }]);

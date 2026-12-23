@@ -1,4 +1,4 @@
-import { firebaseConfig } from './config.js';
+import { firebaseConfig, notifyUrl } from './config.js?v=3';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js';
 import {
   getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
@@ -65,6 +65,15 @@ export async function saveEntry(pid, id, entry, tool) {
     if (e.code === 'permission-denied' && (await getDoc(ref)).exists()) return;
     throw e;
   }
+}
+// Tells the therapist's mail script that an entry was saved. The script reads the entry itself, with this
+// account's own access, so it mails only what is really stored. A failure here never disturbs the save.
+export async function notify(pid, id, tool) {
+  if (!notifyUrl) return;
+  try {
+    const token = await auth.currentUser.getIdToken();
+    await fetch(notifyUrl, { method: 'POST', mode: 'no-cors', keepalive: true, body: JSON.stringify({ token, pid, id, tool }) });
+  } catch (e) { /* the entry is saved either way */ }
 }
 export async function listEntries(pid, tool) {
   const snap = await getDocs(entriesOf(pid, tool));

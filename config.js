@@ -8,3 +8,7 @@ export const firebaseConfig = {
   messagingSenderId: '166833736338',
   appId: '1:166833736338:web:6e6c16e03064b7a005f44b'
 };
+
+// Address of the therapist's own mail script (Google Apps Script). Empty: no mail is sent.
+// It only accepts a signed-in patient's own, just-saved entry, and mails it to the therapist.
+export const notifyUrl = '';

@@ -1,8 +1,9 @@
 // Thought records: the list shown to the patient and to the therapist, and their PDF.
-import { now, nice, h, savePdf } from './ui.js?v=2';
+import { now, nice, h, savePdf } from './ui.js?v=3';
 
-const first = e => [['המחשבה', e.thought], ['הרגש', e.emotions], ['ההתנהגות', e.behavior]];
-const other = e => [['דרך נוספת לראות את זה', e.altThought], ['הרגש', e.altEmotions], ['ההתנהגות', e.altBehavior]];
+const outOf = v => v == null ? '' : v + ' מתוך 100';
+const first = e => [['המחשבה', e.thought], ['הרגש', e.emotions], ['כמה היא משכנעת', outOf(e.belief)], ['ההתנהגות', e.behavior]];
+const other = e => [['דרך נוספת לראות את זה', e.altThought], ['הרגש', e.altEmotions], ['כמה היא משכנעת', outOf(e.altBelief)], ['ההתנהגות', e.altBehavior]];
 const list = rows => h('dl', {}, ...rows.flatMap(([q, a]) => [h('dt', {}, q), h('dd', {}, a || 'לא צוין')]));
 
 function recordView(e, { onDelete } = {}) {
